@@ -18579,19 +18579,13 @@ window.k7Preset = function(mode) {
   const cB = document.getElementById('k7-conc-b');
   const tmp = document.getElementById('k7-temp');
   if (!cA || !cB || !tmp) return;
-  if (mode === 'hypertonic') { cA.value = 10; cB.value = 45; tmp.value = 30; }
-  else if (mode === 'hypotonic') { cA.value = 42; cB.value = 8; tmp.value = 28; }
-  else { cA.value = 25; cB.value = 25; tmp.value = 25; }
-  document.getElementById('k7-val-a').innerText = cA.value;
-  document.getElementById('k7-val-b').innerText = cB.value;
+  if (mode === 'hypertonic') { cA.value = 10; cB.value = 50; tmp.value = 30; }
+  else if (mode === 'hypotonic') { cA.value = 40; cB.value = 10; tmp.value = 30; }
+  else { cA.value = 30; cB.value = 30; tmp.value = 25; }
+  document.getElementById('k7-val-a').innerText = cA.value + '%';
+  document.getElementById('k7-val-b').innerText = cB.value + '%';
   k7UpdateTemp(tmp.value);
   k7StartSim();
-};
-
-const _origK7StartSim = typeof k7StartSim === 'function' ? k7StartSim : null;
-window.k7StartSim = function() {
-  k7ConcHistory = [];
-  if (_origK7StartSim) _origK7StartSim();
 };
 
 window.k7Loop = function() {
@@ -18599,7 +18593,7 @@ window.k7Loop = function() {
   if (!canvas) { k7AnimId = null; return; }
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const simH = H - 46; // chừa 46px đáy cho mini-chart nồng độ
+  const simH = H - 46;
   const midX = W / 2;
 
   if (!k7IsPaused) {
@@ -18608,17 +18602,14 @@ window.k7Loop = function() {
     if (tEl) tEl.innerText = k7Elapsed.toFixed(1) + 's';
   }
 
-  // Nền buồng thí nghiệm Dark-Lab
   ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(56, 189, 248, 0.06)'; ctx.fillRect(0, 0, midX, simH);
   ctx.fillStyle = 'rgba(249, 115, 22, 0.06)'; ctx.fillRect(midX, 0, midX, simH);
 
-  // Màng bán thấm kép phát sáng
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
   ctx.beginPath(); ctx.moveTo(midX, 16); ctx.lineTo(midX, simH - 4); ctx.stroke();
   ctx.setLineDash([]);
 
-  // Gợn sóng qua màng
   for (let i = k7MembraneRipples.length - 1; i >= 0; i--) {
     const rp = k7MembraneRipples[i];
     rp.r += 0.9; rp.alpha -= 0.04;
@@ -18629,17 +18620,18 @@ window.k7Loop = function() {
 
   let solA = 0, solB = 0, watA = 0, watB = 0;
   k7Particles.forEach(p => {
+    const rad = p.radius || 4.5; // Sửa lỗi p.r -> p.radius
     if (!k7IsPaused) {
       const oldSide = p.x < midX ? 'A' : 'B';
       p.x += p.vx; p.y += p.vy;
-      if (p.x < p.r + 3) { p.x = p.r + 3; p.vx *= -1; }
-      if (p.x > W - p.r - 3) { p.x = W - p.r - 3; p.vx *= -1; }
-      if (p.y < p.r + 18) { p.y = p.r + 18; p.vy *= -1; }
-      if (p.y > simH - p.r - 3) { p.y = simH - p.r - 3; p.vy *= -1; }
+      if (p.x < rad + 3) { p.x = rad + 3; p.vx *= -1; }
+      if (p.x > W - rad - 3) { p.x = W - rad - 3; p.vx *= -1; }
+      if (p.y < rad + 18) { p.y = rad + 18; p.vy *= -1; }
+      if (p.y > simH - rad - 3) { p.y = simH - rad - 3; p.vy *= -1; }
       const newSide = p.x < midX ? 'A' : 'B';
       if (oldSide !== newSide) {
         if (p.type === 'solute' && Math.random() < 0.72) {
-          p.x = oldSide === 'A' ? midX - p.r - 2 : midX + p.r + 2;
+          p.x = oldSide === 'A' ? midX - rad - 2 : midX + rad + 2;
           p.vx *= -1;
         } else {
           k7MembraneRipples.push({ y: p.y, r: 3, alpha: 0.9, color: p.type });
@@ -18649,16 +18641,15 @@ window.k7Loop = function() {
     if (p.type === 'solute') {
       if (p.x < midX) solA++; else solB++;
       ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 7;
-      ctx.beginPath(); ctx.arc(p.x, Math.min(p.y, simH - 5), p.r + 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, Math.min(p.y, simH - 5), rad, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
     } else {
       if (p.x < midX) watA++; else watB++;
       ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(p.x, Math.min(p.y, simH - 5), p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, Math.min(p.y, simH - 5), rad, 0, Math.PI * 2); ctx.fill();
     }
   });
 
-  // Nhãn Ngăn A / B + Mũi tên chiều khuếch tán thực
   ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`NGĂN A (Tan:${solA} | H₂O:${watA})`, 10, 14);
   ctx.textAlign = 'right';
@@ -18673,7 +18664,6 @@ window.k7Loop = function() {
     ctx.fillText(dir > 0 ? '⬅ Thẩm thấu H₂O' : 'Thẩm thấu H₂O ➔', midX, 49);
   }
 
-  // Cập nhật các ID thống kê (giữ nguyên cho CSV)
   const elSA = document.getElementById('k7-count-sol-a'); if (elSA) elSA.innerText = solA;
   const elSB = document.getElementById('k7-count-sol-b'); if (elSB) elSB.innerText = solB;
   const elWA = document.getElementById('k7-count-wat-a'); if (elWA) elWA.innerText = watA;
@@ -18681,11 +18671,11 @@ window.k7Loop = function() {
 
   const hintEl = document.getElementById('k7-direction-hint');
   const eqEl = document.getElementById('k7-eq-status');
-  if (Math.abs(diff) <= 3 && !k7EquilibriumTime) {
+  if (Math.abs(diff) <= 3 && k7EquilibriumTime === null) {
     k7EquilibriumTime = k7Elapsed.toFixed(1);
-    if (eqEl) { eqEl.innerText = `Đã cân bằng (${k7EquilibriumTime}s)`; eqEl.style.color = '#16a34a'; }
-  } else if (Math.abs(diff) > 3 && !k7EquilibriumTime && eqEl) {
-    eqEl.innerText = 'Đang khuếch tán...'; eqEl.style.color = '#d97706';
+    if (eqEl) { eqEl.innerText = `✅ Đã đạt cân bằng tại: ${k7EquilibriumTime}s`; eqEl.style.color = '#16a34a'; }
+  } else if (Math.abs(diff) > 3 && k7EquilibriumTime === null && eqEl) {
+    eqEl.innerText = '🔄 Đang khuếch tán...'; eqEl.style.color = '#d97706';
   }
   if (hintEl) {
     hintEl.innerHTML = Math.abs(diff) <= 3
@@ -18693,7 +18683,6 @@ window.k7Loop = function() {
       : (diff > 0 ? '🔀 <strong>Chiều khuếch tán thực:</strong> Chất tan đi từ <strong>A ➔ B</strong>; Nước thẩm thấu từ <strong>B ➔ A</strong>.' : '🔀 <strong>Chiều khuếch tán thực:</strong> Chất tan đi từ <strong>B ➔ A</strong>; Nước thẩm thấu từ <strong>A ➔ B</strong>.');
   }
 
-  // Mini-chart hội tụ nồng độ ở đáy canvas
   if (!k7IsPaused && (k7ConcHistory.length === 0 || k7Elapsed - k7ConcHistory[k7ConcHistory.length - 1].t > 0.25)) {
     k7ConcHistory.push({ t: k7Elapsed, a: solA, b: solB });
     if (k7ConcHistory.length > 75) k7ConcHistory.shift();
@@ -18717,6 +18706,7 @@ window.k7Loop = function() {
 
   k7AnimId = requestAnimationFrame(k7Loop);
 };
+
 
 // ---------- KHỐI 7 BÀI 2: QUANG HỢP (PRESETS + LIMITING FACTOR + DARK PHOTOBIOREACTOR) ----------
 window.k7qhPreset = function(light, co2, temp) {
