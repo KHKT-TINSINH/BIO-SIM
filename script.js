@@ -4621,7 +4621,7 @@ const biologyData = {
 
         
     {
-      title: "Bài 2. Từ Gene đến Protein & Đột biến điểm (Mô-đun M11)",
+      title: "Bài 2. Từ Gene đến Protein & Đột biến điểm ",
       status: "not_started",
       detail: `
         <!-- 1. MỤC TIÊU HỌC TẬP -->
@@ -4788,7 +4788,7 @@ const biologyData = {
 
             
     {
-      title: "Bài 3. Chọn lọc tự nhiên & Tiến hóa thích nghi (Mô-đun M12)",
+      title: "Bài 3. Chọn lọc tự nhiên & Tiến hóa thích nghi ",
       status: "not_started",
       detail: `
         <!-- 1. MỤC TIÊU HỌC TẬP -->
@@ -16694,24 +16694,62 @@ function exportAutoLessonCSV() {
 // =========================================================================
 // ĐOẠN MỚI: TỰ ĐỘNG GẮN NÚT CSV VÀO MỌI BÀI (THAY THẾ ĐOẠN CLICK CŨ)
 // =========================================================================
+function exportCsv9_16() {
+  const sel = document.getElementById('selMethod9_16');
+  const method = sel ? sel.value : 'self';
+  const rows = [['The_he', 'Phuong_thuc', 'Ti_le_di_hop_Aa(%)', 'Ti_le_dong_hop(%)', 'Nang_suat_du_kien(tan/ha)']];
+
+  for (let g = 1; g <= 6; g++) {
+    const hetRatio = method === 'self' ? Math.pow(0.5, g - 1) : 1.0;
+    const hetPct = (hetRatio * 100).toFixed(2);
+    const homoPct = (100 - parseFloat(hetPct)).toFixed(2);
+    const estYield = (5.0 + 4.5 * hetRatio).toFixed(2);
+    rows.push([`F${g}`, method === 'self' ? 'Tu_thu_phan' : 'Nhan_giong_vo_tinh', hetPct, homoPct, estYield]);
+  }
+
+  const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'BIO-SIM_UuTheLai_K9B12.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
 function injectAutoCSVButton() {
   const contentBox = document.getElementById('content-box');
   if (!contentBox) return;
 
-  // Xóa nút cũ nếu bị chèn lệch vị trí
-  const oldWrapper = document.getElementById('auto-biosim-csv-wrapper');
-  if (oldWrapper) oldWrapper.remove();
+  const innerButtons = Array.from(contentBox.querySelectorAll('button')).filter(
+    btn => btn.id !== 'auto-biosim-csv-btn' &&
+           (btn.innerText.includes('Xuất dữ liệu CSV') ||
+            btn.innerText.includes('Xuất kết quả') ||
+            btn.innerText.includes('Xuất bảng') ||
+            btn.innerText.includes('Xuất CSV'))
+  );
 
-  // Nếu bài học đã có sẵn nút Xuất CSV riêng (như Bài 3 K8, Bài 1-3 K9) thì không chèn thêm
-  const allButtons = Array.from(contentBox.querySelectorAll('button'));
-  const hasNativeCSV = allButtons.some(btn => btn.innerText.includes('Xuất dữ liệu CSV') || btn.innerText.includes('Xuất quy trình') || btn.innerText.includes('Xuất bảng'));
-  if (hasNativeCSV) return;
+  let targetHandler = exportAutoLessonCSV;
+  const firstBtn = innerButtons.at(0);
+  if (firstBtn) {
+    innerButtons.forEach(b => { b.style.display = 'none'; });
+    const attr = firstBtn.getAttribute('onclick') || '';
+    if (attr.includes('k9mExportCSV')) targetHandler = k9mExportCSV;
+    else if (attr.includes('k9gExportCSV')) targetHandler = k9gExportCSV;
+    else if (attr.includes('k9clExportCSV')) targetHandler = k9clExportCSV;
+    else if (attr.includes('exportCsv9_16')) targetHandler = exportCsv9_16;
+    else if (attr.includes('exportCsv9_11')) targetHandler = exportCsv9_11;
+    else if (attr.includes('exportCsv9_13')) targetHandler = exportCsv9_13;
+    else if (attr.includes('exportCsv9_14')) targetHandler = exportCsv9_14;
+    else if (attr.includes('k8stExportCSV')) targetHandler = k8stExportCSV;
+  }
 
   const h1 = contentBox.querySelector('h1');
   if (h1) {
-    // Tạo thanh tiêu đề Flex căn chỉnh H1 bên trái và nút CSV bên phải cực kỳ gọn gàng
-    if (!h1.parentElement.classList.contains('biosim-header-bar')) {
-      const bar = document.createElement('div');
+    let bar = contentBox.querySelector('.biosim-header-bar');
+    if (!bar) {
+      bar = document.createElement('div');
       bar.className = 'biosim-header-bar';
       bar.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;';
       h1.style.margin = '0';
@@ -16719,16 +16757,20 @@ function injectAutoCSVButton() {
       h1.style.padding = '0';
       h1.parentNode.insertBefore(bar, h1);
       bar.appendChild(h1);
+    }
 
-      const btn = document.createElement('button');
+    let btn = document.getElementById('auto-biosim-csv-btn');
+    if (!btn) {
+      btn = document.createElement('button');
       btn.id = 'auto-biosim-csv-btn';
-      btn.onclick = exportAutoLessonCSV;
       btn.style.cssText = 'padding: 7px 14px; background: linear-gradient(135deg, #0284c7, #1d4ed8); color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25); white-space: nowrap;';
       btn.innerHTML = '📥 Xuất dữ liệu CSV';
       bar.appendChild(btn);
     }
+    btn.onclick = targetHandler;
   }
 }
+
 
 
 injectAutoCSVButton();
