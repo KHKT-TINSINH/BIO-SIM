@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAdmin v1.0 - Phần Mềm Sinh Học</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .main-sidebar {
+            overflow-y: auto !important;
+            padding-bottom: 50px !important;
+        }
+    </style>
+</head>
+<body class="hold-transition sidebar-mini">
+
+    <!-- ================= 1. TRANG GIỚI THIỆU ================= -->
+    <div id="landing-page">
+        <nav class="lp-navbar">
+            <div class="lp-logo">
+                <i class="fas fa-dna"></i> BioAdmin <span>v1.0</span>
+            </div>
+            <button class="lp-btn-primary" onclick="enterLesson(6)">
+                Vào bài học <i class="fas fa-arrow-right" style="margin-left: 6px;"></i>
+            </button>
+        </nav>
+
+        <header class="lp-hero">
+            <div class="lp-hero-content">
+                <div class="lp-badge"><i class="fas fa-leaf"></i> Nền tảng học tập Sinh học THCS</div>
+                <h1>Hệ Thống Học Tập Sinh Học Thông Minh</h1>
+                <p>Khám phá kiến thức Sinh học từ Khối 6 đến Khối 9 qua sơ đồ tương tác trực quan, mục tiêu học tập rõ ràng và hệ thống theo dõi tiến độ tự động.</p>
+                <div class="lp-hero-actions">
+                    <button class="lp-btn-primary" onclick="enterLesson(6)">
+                        <i class="fas fa-play-circle"></i> Bắt đầu học ngay
+                    </button>
+                    <button class="lp-btn-outline" onclick="document.getElementById('lp-grades').scrollIntoView({behavior: 'smooth'})">
+                        Chọn khối lớp
+                    </button>
+                </div>
+            </div>
+
+            <div class="lp-hero-card" style="text-align: left;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 0.82rem; font-weight: 700; color: #4ade80; text-transform: uppercase;">
+                        <i class="fas fa-microscope"></i> Mô hình tương tác nhanh
+                    </span>
+                    <span style="font-size: 0.75rem; background: rgba(74,222,128,0.18); color: #bbf7d0; padding: 3px 10px; border-radius: 12px;">
+                        Tế bào Thực vật
+                    </span>
+                </div>
+
+                <div style="background: rgba(4, 21, 15, 0.65); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 12px; padding: 10px; text-align: center;">
+                    <svg width="280" height="175" viewBox="0 0 340 220" style="max-width: 100%; height: auto;">
+                        <rect onclick="heroSelectOrg('wall')" style="cursor:pointer;" x="45" y="20" width="240" height="175" rx="22" fill="#22c55e" fill-opacity="0.25" stroke="#4ade80" stroke-width="4"/>
+                        <path onclick="heroSelectOrg('vacuole')" style="cursor:pointer;" d="M150,60 Q210,50 220,100 Q225,150 165,150 Q125,145 135,100 Z" fill="#38bdf8" fill-opacity="0.45" stroke="#38bdf8" stroke-width="2"/>
+                        <g onclick="heroSelectOrg('nucleus')" style="cursor:pointer;">
+                            <circle cx="98" cy="82" r="25" fill="#c084fc" fill-opacity="0.65" stroke="#e9d5ff" stroke-width="2"/>
+                            <circle cx="98" cy="82" r="9" fill="#f3e8ff"/>
+                        </g>
+                        <g onclick="heroSelectOrg('chloroplast')" style="cursor:pointer;">
+                            <ellipse cx="98" cy="142" rx="24" ry="13" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/>
+                            <ellipse cx="230" cy="62" rx="22" ry="12" fill="#10b981" stroke="#a7f3d0" stroke-width="2" transform="rotate(20 230 62)"/>
+                        </g>
+                        <text x="14" y="22" font-size="11" font-weight="bold" fill="#86efac">Thành TB</text>
+                        <text x="14" y="68" font-size="11" font-weight="bold" fill="#e9d5ff">Nhân</text>
+                        <text x="14" y="172" font-size="11" font-weight="bold" fill="#6ee7b7">Lục lạp</text>
+                        <text x="262" y="155" font-size="11" font-weight="bold" fill="#7dd3fc">Không bào</text>
+                    </svg>
+                </div>
+
+                <div id="hero-org-info" style="margin-top: 10px; font-size: 0.86rem; color: #e2e8f0; background: rgba(255,255,255,0.07); padding: 9px 12px; border-radius: 8px; border-left: 3px solid #4ade80;">
+                    👉 Bấm trực tiếp vào <strong>Nhân, Lục lạp, Không bào</strong> hoặc <strong>Thành tế bào</strong> trên hình để thử tương tác!
+                </div>
+            </div>
+        </header>
+
+        <section class="lp-section">
+            <div class="lp-section-title">
+                <h2>Tính năng nổi bật của phần mềm</h2>
+                <p>Hỗ trợ học sinh tiếp thu bài giảng sinh động và dễ dàng ôn tập</p>
+            </div>
+            <div class="lp-grid-3">
+                <div class="lp-feature-card">
+                    <i class="fas fa-project-diagram"></i>
+                    <h3>Sơ đồ tương tác sinh động</h3>
+                    <p>Quan sát cấu tạo tế bào, cơ thể sống và tương tác trực tiếp với từng thành phần ngay trên màn hình.</p>
+                </div>
+                <div class="lp-feature-card">
+                    <i class="fas fa-book-open"></i>
+                    <h3>Chương trình chuẩn Khối 6 – 9</h3>
+                    <p>Phân chia khoa học theo từng khối lớp, đầy đủ mục tiêu bài học và nội dung trọng tâm.</p>
+                </div>
+                <div class="lp-feature-card">
+                    <i class="fas fa-file-csv"></i>
+                    <h3>Theo dõi & Xuất dữ liệu</h3>
+                    <p>Lưu trạng thái hoàn thành từng bài học và hỗ trợ xuất báo cáo kết quả ra file CSV nhanh chóng.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-section" id="lp-grades" style="background: #eaf0ee;">
+            <div class="lp-section-title">
+                <h2>Chọn khối lớp để bắt đầu</h2>
+                <p>Bấm vào khối lớp bên dưới để mở danh sách bài học tương ứng</p>
+            </div>
+            <div class="lp-grade-grid">
+                <div class="lp-grade-card" onclick="enterLesson(6)">
+                    <h3>Khối 6</h3>
+                    <p>Tế bào & Đa dạng thế giới sống</p>
+                </div>
+                <div class="lp-grade-card" onclick="enterLesson(7)">
+                    <h3>Khối 7</h3>
+                    <p>Trao đổi chất & Cảm ứng ở sinh vật</p>
+                </div>
+                <div class="lp-grade-card" onclick="enterLesson(8)">
+                    <h3>Khối 8</h3>
+                    <p>Sinh học cơ thể người & Sinh thái</p>
+                </div>
+                <div class="lp-grade-card" onclick="enterLesson(9)">
+                    <h3>Khối 9</h3>
+                    <p>Di truyền, Biến dị & Tiến hóa</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="lp-footer">
+            BioAdmin v1.0 — Hệ Thống Học Tập Sinh Học Thông Minh
+        </footer>
+    </div>
+
+    <!-- ================= 2. GIAO DIỆN BÀI HỌC CỦA BẠN ================= -->
+    <div class="wrapper" id="main-app-wrapper" style="display: none;">
+        <nav class="main-header">
+            <ul class="navbar-nav" style="width: 100%; display: flex; align-items: center;">
+                <li><a href="#" class="nav-link"><i class="fas fa-bars"></i></a></li>
+                <li class="nav-item"><b>HỆ THỐNG HỌC TẬP SINH HỌC THÔNG MINH</b></li>
+                <li style="margin-left: auto; padding-right: 15px;">
+                    <button class="btn-home-nav" onclick="backToIntro()">
+                        <i class="fas fa-home"></i> Trang giới thiệu
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <aside class="main-sidebar">
+            <div class="brand-link">
+                <i class="fas fa-dna brand-icon"></i>
+                <span class="brand-text">BioAdmin <b>v1.0</b></span>
+            </div>
+
+            <div class="sidebar-class-selector">
+                <button class="class-btn" onclick="changeClass(6)">Khối 6</button>
+                <button class="class-btn active" onclick="changeClass(7)">Khối 7</button>
+                <button class="class-btn" onclick="changeClass(8)">Khối 8</button>
+                <button class="class-btn" onclick="changeClass(9)">Khối 9</button>
+            </div>
+
+            <div class="sidebar-menu">
+                <div class="menu-header">DANH MỤC BÀI HỌC</div>
+                <ul class="nav-sidebar" id="lesson-list">
+                </ul>
+            </div>
+        </aside>
+
+        <div class="content-wrapper">
+            <main class="content">
+                <div class="container-fluid">
+                    <div class="card" id="content-box">
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        function enterLesson(gradeNumber) {
+            document.getElementById('landing-page').style.display = 'none';
+            document.getElementById('main-app-wrapper').style.display = 'block';
+            
+            if (typeof changeClass === 'function') {
+                changeClass(gradeNumber);
+            }
+            window.scrollTo(0, 0);
+        }
+
+        function backToIntro() {
+            document.getElementById('main-app-wrapper').style.display = 'none';
+            document.getElementById('landing-page').style.display = 'flex';
+            window.scrollTo(0, 0);
+        }
+    </script>
+    <script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js")
+            .then(function() {
+                console.log("BIO-SIM Offline đã sẵn sàng!");
+            })
+            .catch(function(error) {
+                console.log("Lỗi:", error);
+            });
+    });
+}
+</script>
+</body>
+</html>
