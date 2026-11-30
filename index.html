@@ -192,12 +192,13 @@
             window.scrollTo(0, 0);
         }
     </script>
-    <script>
+    
+<script>
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
         navigator.serviceWorker.register("./sw.js")
             .then(function() {
-                console.log("BIO-SIM Offline đã sẵn sàng!");
+                console.log("BIO-SIM đã sẵn sàng ngoại tuyến");
             })
             .catch(function(error) {
                 console.log("Lỗi:", error);
@@ -205,5 +206,6 @@ if ("serviceWorker" in navigator) {
     });
 }
 </script>
+
 </body>
 </html>

@@ -3025,7 +3025,7 @@ const biologyData = {
                 <!-- Cột trái: Canvas sơ đồ chu kỳ tuần hoàn -->
                 <div style="flex: 1.4; min-width: 290px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; text-align: center;">
                     <div style="font-size: 0.85rem; font-weight: bold; color: #b71c1c; margin-bottom: 6px;">SƠ ĐỒ CHU KỲ HAI VÒNG TUẦN HOÀN</div>
-                    <canvas id="k8t-heart-canvas" width="380" height="295" style="background: #090d16; border-radius: 12px; width: 100%; max-width: 380px; height: auto; border: 2px solid #ef4444; box-shadow: 0 10px 24px rgba(15,23,42,0.28);"></canvas>
+                    <canvas id="k8t-heart-canvas" width="460" height="390" style="background: #070d18; border-radius: 14px; width: 100%; max-width: 460px; height: auto; border: 2px solid #ef4444; box-shadow: 0 12px 28px rgba(15,23,42,0.35);"></canvas>
                     <div style="font-size: 0.8rem; color: #444; margin-top: 6px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
                         <span>🔴 Máu đỏ tươi (Giàu O<sub>2</sub>)</span>
                         <span>🔵 Máu đỏ thẫm (Giàu CO<sub>2</sub>)</span>
@@ -4621,9 +4621,7 @@ const biologyData = {
       </details>
       `
     },
-
-        
-    {
+   {
       title: "Bài 2. Từ Gene đến Protein & Đột biến điểm ",
       status: "not_started",
       detail: `
@@ -4788,9 +4786,7 @@ const biologyData = {
       </details>
       `
     },
-
-            
-    {
+     {
       title: "Bài 3. Chọn lọc tự nhiên & Tiến hóa thích nghi ",
       status: "not_started",
       detail: `
@@ -14083,28 +14079,42 @@ function k7StartSim() {
 
   k7Particles = [];
   k7MembraneRipples = [];
+  if (typeof k7ConcHistory !== 'undefined') k7ConcHistory = [];
+
   const totalPerSide = 42;
   const midX = canvas.width / 2;
   const speedScale = 0.45 + (k7CurrentTemp / 25) * 1.15;
 
   const solA = Math.round((concA / 100) * totalPerSide);
   const watA = totalPerSide - solA;
-  k7SpawnGroup(solA, 'solute', 12, midX - 14, canvas.height, speedScale);
-  k7SpawnGroup(watA, 'water', 12, midX - 14, canvas.height, speedScale);
+  k7SpawnGroup(solA, 'solute', 12, midX - 14, canvas.height - 50, speedScale);
+  k7SpawnGroup(watA, 'water', 12, midX - 14, canvas.height - 50, speedScale);
 
   const solB = Math.round((concB / 100) * totalPerSide);
   const watB = totalPerSide - solB;
-  k7SpawnGroup(solB, 'solute', midX + 14, canvas.width - 12, canvas.height, speedScale);
-  k7SpawnGroup(watB, 'water', midX + 14, canvas.width - 12, canvas.height, speedScale);
+  k7SpawnGroup(solB, 'solute', midX + 14, canvas.width - 12, canvas.height - 50, speedScale);
+  k7SpawnGroup(watB, 'water', midX + 14, canvas.width - 12, canvas.height - 50, speedScale);
 
   k7IsPaused = false;
-  document.getElementById('k7-pause-btn').innerText = '⏸️ Tạm dừng';
+  const pauseBtn = document.getElementById('k7-pause-btn');
+  if (pauseBtn) pauseBtn.innerText = '⏸️ Tạm dừng';
+
   k7StartTime = performance.now();
   k7Elapsed = 0;
-  k7EquilibriumTime = (Math.abs(solA - solB) <= 4) ? 0.0 : null;
+
+  const isBalanced = Math.abs(solA - solB) <= 3;
+  k7EquilibriumTime = isBalanced ? '0.0' : null;
+
+  const statusEl = document.getElementById('k7-eq-status');
+  if (statusEl) {
+    statusEl.innerHTML = isBalanced
+      ? '<span style="color: #16a34a;">✅ Đã đạt cân bằng tại: 0.0s</span>'
+      : '<span style="color: #d97706;">🔄 Đang khuếch tán & thẩm thấu...</span>';
+  }
 
   k7Loop();
 }
+
 
 function k7SpawnGroup(count, type, minX, maxX, maxY, speedScale) {
   for (let i = 0; i < count; i++) {
@@ -18870,99 +18880,459 @@ window.k7hhDrawGraph = function(curTemp, hum, o2) {
   ctx.fillText(`Nhiệt độ (°C) — Hiện tại: ${curTemp}°C (${curR}%)`, padL + gw / 2, H - 7);
 };
 
-// ---------- KHỐI 8 BÀI 1: TIM 4 NGĂN + VAN TIM + PHA CHU KỲ + ECG Y KHOA ----------
-window.k8tLoop = function() {
+// ---------- KHỐI 8 BÀI 1: TIM 4 NGĂN GIẢI PHẪU + VAN TIM + 2 VÒNG TUẦN HOÀN + ECG Y KHOA ----------
+let k8tLastTime = 0;
+function k8tLerp(a, b, t) { return a + (b - a) * t; }
+function k8tQuad(p0, p1, p2, t) {
+  const u = 1 - t;
+  return {
+    x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+    y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+    dx: 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x),
+    dy: 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y)
+  };
+}
+function k8tMixColor(c1, c2, t) {
+  const r = Math.round(k8tLerp(c1[0], c2[0], t));
+  const g = Math.round(k8tLerp(c1[1], c2[1], t));
+  const b = Math.round(k8tLerp(c1[2], c2[2], t));
+  return `rgb(${r},${g},${b})`;
+}
+function k8tDrawArrow(ctx, x, y, dx, dy, color, size = 5.5) {
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(size, 0);
+  ctx.lineTo(-size * 0.85, -size * 0.65);
+  ctx.lineTo(-size * 0.45, 0);
+  ctx.lineTo(-size * 0.85, size * 0.65);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+window.k8tLoop = function(now) {
   const canvas = document.getElementById('k8t-heart-canvas');
-  if (!canvas) { k8tAnimId = null; return; }
+  if (!canvas) { k8tAnimId = null; k8tLastTime = 0; return; }
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
+
+  const ts = now || performance.now();
+  const dt = k8tLastTime ? Math.min(0.05, (ts - k8tLastTime) / 1000) : 1 / 60;
+  k8tLastTime = ts;
 
   const cycleSec = 60 / k8tBpm;
-  k8tProgress = (k8tProgress + (1 / 60) / cycleSec) % 1;
-  // 3 pha sinh lý thật: 0..0.125 Nhĩ co (0.1s), 0.125..0.50 Thất co (0.3s), 0.50..1.0 Dãn chung (0.4s)
-  const isAtria = k8tProgress < 0.13;
-  const isVent = k8tProgress >= 0.13 && k8tProgress < 0.50;
-  const phaseLabel = isAtria ? '1. PHA NHĨ CO (0.1s)' : (isVent ? '2. PHA THẤT CO (0.3s)' : '3. PHA DÃN CHUNG (0.4s)');
-  const phaseColor = isAtria ? '#facc15' : (isVent ? '#ef4444' : '#38bdf8');
+  k8tProgress = (k8tProgress + dt / cycleSec) % 1;
+
+  // 3 pha sinh lý chuẩn SGK KHTN 8: Nhĩ co (12.5%) -> Thất co (37.5%) -> Dãn chung (50%)
+  const isAtria = k8tProgress < 0.125;
+  const isVent = k8tProgress >= 0.125 && k8tProgress < 0.50;
+  const phaseLabel = isAtria
+    ? `1. NHĨ CO (${(cycleSec * 0.125).toFixed(2)}s) • Đẩy máu xuống thất`
+    : isVent
+      ? `2. THẤT CO (${(cycleSec * 0.375).toFixed(2)}s) • Bơm máu ra động mạch`
+      : `3. DÃN CHUNG (${(cycleSec * 0.50).toFixed(2)}s) • Tim nghỉ, hút máu về`;
+  const phaseColor = isAtria ? '#facc15' : (isVent ? '#fb7185' : '#38bdf8');
   const cardiacOut = ((k8tBpm * 70) / 1000).toFixed(1);
+  const sysBP = Math.round(115 + (k8tBpm - 75) * 0.45);
+  const diaBP = Math.round(75 + (k8tBpm - 75) * 0.15);
 
-  // Header HUD
-  ctx.fillStyle = 'rgba(30,41,59,0.85)'; ctx.beginPath(); ctx.roundRect(10, 8, W - 20, 28, 8); ctx.fill();
-  ctx.fillStyle = phaseColor; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`⚡ ${phaseLabel}`, 18, 26);
-  ctx.fillStyle = '#4ade80'; ctx.textAlign = 'right';
-  ctx.fillText(`CO: ${cardiacOut} L/phút`, W - 18, 26);
+  // Nền phòng lab tối sâu với lưới mờ y khoa
+  const bgGrad = ctx.createRadialGradient(W / 2, 185, 30, W / 2, 185, 250);
+  bgGrad.addColorStop(0, '#0f1b2e');
+  bgGrad.addColorStop(1, '#060b14');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
 
-  // 2 Vòng mạch tuần hoàn
-  ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(190, 84, 72, 34, 0, Math.PI, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(239,68,68,0.5)';
-  ctx.beginPath(); ctx.ellipse(190, 178, 128, 44, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = 'rgba(148,163,184,0.06)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 24) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = 0; gy < H; gy += 24) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
 
-  // 4 ngăn tim có co bóp theo đúng pha
-  const aScale = isAtria ? 0.90 : 1.04;
-  const vScale = isVent ? 0.88 : 1.05;
-  // Tâm nhĩ phải (xanh) & trái (đỏ)
-  ctx.save(); ctx.translate(190, 112); ctx.scale(aScale, aScale);
-  ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.roundRect(-48, -22, 46, 36, [14,4,2,2]); ctx.fill();
-  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(2, -22, 46, 36, [4,14,2,2]); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Nhĩ P', -25, 0); ctx.fillText('Nhĩ T', 25, 0);
+  // HUD trên cùng: Pha chu kỳ + Cung lượng tim + Huyết áp
+  ctx.fillStyle = 'rgba(15,23,42,0.92)';
+  ctx.strokeStyle = 'rgba(71,85,105,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 8, W - 20, 34, 9); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = phaseColor;
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`⚡ ${phaseLabel}`, 18, 24);
+
+  // Thanh tiến trình 3 pha mini ngay trong HUD
+  const barX = 18, barY = 30, barW = 240, barH = 5;
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(250,204,21,0.35)'; ctx.fillRect(barX, barY, barW * 0.125, barH);
+  ctx.fillStyle = 'rgba(251,113,133,0.35)'; ctx.fillRect(barX + barW * 0.125, barY, barW * 0.375, barH);
+  ctx.fillStyle = 'rgba(56,189,248,0.35)'; ctx.fillRect(barX + barW * 0.5, barY, barW * 0.5, barH);
+  ctx.fillStyle = phaseColor;
+  ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(4, barW * k8tProgress), barH, 3); ctx.fill();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#4ade80';
+  ctx.font = 'bold 10.5px monospace';
+  ctx.fillText(`CO: ${cardiacOut} L/p`, W - 18, 22);
+  ctx.fillStyle = '#fda4af';
+  ctx.font = 'bold 9.5px monospace';
+  ctx.fillText(`HA: ${sysBP}/${diaBP} mmHg`, W - 18, 35);
+
+  // Tọa độ trung tâm sơ đồ
+  const cx = W / 2; // 230
+  const heartY = 178;
+
+  // Các điểm nối mạch máu giải phẫu
+  const pLungL = { x: cx - 54, y: 74 };
+  const pLungR = { x: cx + 54, y: 74 };
+  const pOrgR  = { x: cx + 62, y: 288 };
+  const pOrgL  = { x: cx - 62, y: 288 };
+
+  const pRV_out = { x: cx - 22, y: heartY - 2 };   // Đầu ra Thất P -> ĐM phổi
+  const pLA_in  = { x: cx + 32, y: heartY - 28 };  // Đầu vào Nhĩ T <- TM phổi
+  const pLV_out = { x: cx + 22, y: heartY + 4 };   // Đầu ra Thất T -> ĐM chủ
+  const pRA_in  = { x: cx - 32, y: heartY - 28 };  // Đầu vào Nhĩ P <- TM chủ
+
+  // Đường cong 4 đoạn mạch chính
+  const segPulmArt = [pRV_out, { x: cx - 122, y: 120 }, pLungL]; // Thất P -> Phổi (xanh)
+  const segPulmVein = [pLungR, { x: cx + 122, y: 120 }, pLA_in]; // Phổi -> Nhĩ T (đỏ)
+  const segAorta = [pLV_out, { x: cx + 168, y: 215 }, pOrgR];    // Thất T -> Cơ quan (đỏ)
+  const segVenaCava = [pOrgL, { x: cx - 168, y: 215 }, pRA_in];  // Cơ quan -> Nhĩ P (xanh)
+
+  function drawTube(p0, p1, p2, outerCol, innerCol, glowCol) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = outerCol;
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = innerCol;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Vẽ 4 ống mạch máu 3D phát sáng
+  drawTube(...segPulmArt, '#1e3a8a', '#2563eb', 'rgba(56,189,248,0.35)');
+  drawTube(...segPulmVein, '#991b1b', '#ef4444', 'rgba(244,63,94,0.35)');
+  drawTube(...segAorta, '#991b1b', '#ef4444', 'rgba(244,63,94,0.45)');
+  drawTube(...segVenaCava, '#1e3a8a', '#2563eb', 'rgba(56,189,248,0.35)');
+
+  // Mũi tên chỉ hướng dòng máu cố định trên mạch
+  [
+    { seg: segPulmArt, t: 0.52, col: '#bae6fd' },
+    { seg: segPulmVein, t: 0.48, col: '#fecdd3' },
+    { seg: segAorta, t: 0.50, col: '#fecdd3' },
+    { seg: segVenaCava, t: 0.50, col: '#bae6fd' }
+  ].forEach(item => {
+    const pt = k8tQuad(item.seg[0], item.seg[1], item.seg[2], item.t);
+    k8tDrawArrow(ctx, pt.x, pt.y, pt.dx, pt.dy, item.col, 5.5);
+  });
+
+  // Vẽ 🫁 PHỔI (Vùng trao đổi khí trên cùng)
+  const lungPulse = 1 + 0.035 * Math.sin(ts * 0.0025);
+  ctx.save();
+  ctx.translate(cx, 74);
+  ctx.scale(lungPulse, lungPulse);
+  // Hai lá phổi hồng mềm mại
+  const lungGrad = ctx.createLinearGradient(0, -24, 0, 24);
+  lungGrad.addColorStop(0, '#fbcfe8');
+  lungGrad.addColorStop(1, '#ec4899');
+  ctx.fillStyle = lungGrad;
+  ctx.strokeStyle = '#be185d';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-62, -22, 56, 44, [20, 12, 16, 18]); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(6, -22, 56, 44, [12, 20, 18, 16]); ctx.fill(); ctx.stroke();
+  // Cầu mao mạch phổi chuyển xanh -> đỏ
+  const capLungGrad = ctx.createLinearGradient(-46, 0, 46, 0);
+  capLungGrad.addColorStop(0, '#38bdf8');
+  capLungGrad.addColorStop(0.5, '#a855f7');
+  capLungGrad.addColorStop(1, '#f43f5e');
+  ctx.strokeStyle = capLungGrad;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(46, 0); ctx.stroke();
+  ctx.fillStyle = '#831843';
+  ctx.font = 'bold 10.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🫁 PHỔI', 0, -6);
+  ctx.font = 'bold 8.5px sans-serif';
+  ctx.fillStyle = '#500724';
+  ctx.fillText('Thải CO₂ • Nạp O₂', 0, 15);
   ctx.restore();
 
-  // Tâm thất phải (xanh đậm) & trái (đỏ đậm, thành dày)
-  ctx.save(); ctx.translate(190, 154); ctx.scale(vScale, vScale);
-  ctx.fillStyle = '#1e40af'; ctx.beginPath(); ctx.roundRect(-48, -16, 46, 48, [2,2,8,20]); ctx.fill();
-  ctx.fillStyle = '#b91c1c'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect(2, -16, 46, 48, [2,2,20,8]); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Thất P', -25, 12); ctx.fillText('Thất T', 25, 12);
+  // Vẽ 💪 CƠ QUAN & TẾ BÀO (Dưới cùng)
+  ctx.save();
+  ctx.translate(cx, 288);
+  const orgGrad = ctx.createLinearGradient(0, -20, 0, 20);
+  orgGrad.addColorStop(0, '#fed7aa');
+  orgGrad.addColorStop(1, '#ea580c');
+  ctx.fillStyle = orgGrad;
+  ctx.strokeStyle = '#9a3412';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-72, -20, 144, 40, 14); ctx.fill(); ctx.stroke();
+  // Cầu mao mạch cơ quan chuyển đỏ -> xanh
+  const capOrgGrad = ctx.createLinearGradient(52, 0, -52, 0);
+  capOrgGrad.addColorStop(0, '#ef4444');
+  capOrgGrad.addColorStop(0.5, '#a855f7');
+  capOrgGrad.addColorStop(1, '#3b82f6');
+  ctx.strokeStyle = capOrgGrad;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(52, 0); ctx.lineTo(-52, 0); ctx.stroke();
+  ctx.fillStyle = '#431407';
+  ctx.font = 'bold 10.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('💪 CƠ QUAN & TẾ BÀO', 0, -4);
+  ctx.font = 'bold 8.5px sans-serif';
+  ctx.fillText('Giao O₂ • Nhận CO₂', 0, 14);
   ctx.restore();
 
-  // Van nhĩ-thất đóng/mở theo pha
-  ctx.strokeStyle = isVent ? '#fde047' : '#4ade80'; ctx.lineWidth = 3;
+  // Vẽ HẠT HỒNG CẦU CHUYỂN ĐỘNG LIÊN TỤC TRÊN CẢ 2 VÒNG TUẦN HOÀN
+  // Chu trình liên tục 0..1:
+  // 0.00-0.20: ĐM phổi (xanh) | 0.20-0.28: Mao mạch phổi (xanh->đỏ) | 0.28-0.46: TM phổi (đỏ)
+  // 0.46-0.52: Tim Trái (đỏ) | 0.52-0.72: ĐM chủ (đỏ) | 0.72-0.80: Mao mạch cơ quan (đỏ->xanh)
+  // 0.80-0.96: TM chủ (xanh) | 0.96-1.00: Tim Phải (xanh)
+  const blueRGB = [56, 189, 248];
+  const redRGB  = [244, 63, 94];
+  const numDots = 14;
+  for (let i = 0; i < numDots; i++) {
+    const p = (k8tProgress + i / numDots) % 1;
+    let pt, col;
+    if (p < 0.20) {
+      pt = k8tQuad(segPulmArt[0], segPulmArt[1], segPulmArt[2], p / 0.20);
+      col = 'rgb(56,189,248)';
+    } else if (p < 0.28) {
+      const u = (p - 0.20) / 0.08;
+      pt = { x: k8tLerp(pLungL.x, pLungR.x, u), y: 74 + Math.sin(u * Math.PI) * 5 };
+      col = k8tMixColor(blueRGB, redRGB, u);
+    } else if (p < 0.46) {
+      pt = k8tQuad(segPulmVein[0], segPulmVein[1], segPulmVein[2], (p - 0.28) / 0.18);
+      col = 'rgb(244,63,94)';
+    } else if (p < 0.52) {
+      const u = (p - 0.46) / 0.06;
+      pt = { x: k8tLerp(pLA_in.x - 6, pLV_out.x, u), y: k8tLerp(heartY - 24, heartY + 18, u) };
+      col = 'rgb(244,63,94)';
+    } else if (p < 0.72) {
+      pt = k8tQuad(segAorta[0], segAorta[1], segAorta[2], (p - 0.52) / 0.20);
+      col = 'rgb(244,63,94)';
+    } else if (p < 0.80) {
+      const u = (p - 0.72) / 0.08;
+      pt = { x: k8tLerp(pOrgR.x, pOrgL.x, u), y: 288 - Math.sin(u * Math.PI) * 5 };
+      col = k8tMixColor(redRGB, blueRGB, u);
+    } else if (p < 0.96) {
+      pt = k8tQuad(segVenaCava[0], segVenaCava[1], segVenaCava[2], (p - 0.80) / 0.16);
+      col = 'rgb(56,189,248)';
+    } else {
+      const u = (p - 0.96) / 0.04;
+      pt = { x: k8tLerp(pRA_in.x + 6, pRV_out.x, u), y: k8tLerp(heartY - 24, heartY + 18, u) };
+      col = 'rgb(56,189,248)';
+    }
+
+    ctx.save();
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // VẼ TIM 4 NGĂN GIẢI PHẪU HỮU CƠ Ở TRUNG TÂM
+  const aScale = isAtria ? 0.91 : 1.03;
+  const vScale = isVent ? 0.89 : 1.04;
+  ctx.save();
+  ctx.translate(cx, heartY);
+
+  // Sóng xung lực tỏa ra khi Tâm thất co
   if (isVent) {
-    // Van đóng ngăn máu chảy ngược
-    ctx.beginPath(); ctx.moveTo(152, 134); ctx.lineTo(182, 134); ctx.moveTo(198, 134); ctx.lineTo(228, 134); ctx.stroke();
-  } else {
-    // Van mở cho máu chảy xuống thất
-    ctx.beginPath(); ctx.moveTo(152, 134); ctx.lineTo(164, 144); ctx.moveTo(182, 134); ctx.lineTo(170, 144);
-    ctx.moveTo(198, 134); ctx.lineTo(210, 144); ctx.moveTo(228, 134); ctx.lineTo(216, 144); ctx.stroke();
+    const waveR = 58 + ((k8tProgress - 0.125) / 0.375) * 18;
+    ctx.beginPath();
+    ctx.arc(0, 6, waveR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(244,63,94,0.28)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
   }
 
-  // Hạt hồng cầu chạy theo vòng mạch
-  for (let i = 0; i < 10; i++) {
-    const p = (k8tProgress + i / 10) % 1;
-    const ang = p * Math.PI * 2;
-    ctx.fillStyle = p < 0.5 ? '#f43f5e' : '#38bdf8';
-    ctx.beginPath(); ctx.arc(190 + Math.cos(ang) * 128, 178 + Math.sin(ang) * 44, 4, 0, Math.PI * 2); ctx.fill();
+  // Tâm nhĩ Phải (xanh) & Tâm nhĩ Trái (đỏ)
+  ctx.save();
+  ctx.scale(aScale, aScale);
+  // Nhĩ P
+  ctx.fillStyle = isAtria ? '#3b82f6' : '#1d4ed8';
+  ctx.strokeStyle = isAtria ? '#fde047' : '#93c5fd';
+  ctx.lineWidth = isAtria ? 2.4 : 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-2, -10);
+  ctx.lineTo(-48, -10);
+  ctx.bezierCurveTo(-56, -32, -32, -52, -2, -44);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Nhĩ T
+  ctx.fillStyle = isAtria ? '#f43f5e' : '#dc2626';
+  ctx.strokeStyle = isAtria ? '#fde047' : '#fda4af';
+  ctx.beginPath();
+  ctx.moveTo(2, -10);
+  ctx.lineTo(48, -10);
+  ctx.bezierCurveTo(56, -32, 32, -52, 2, -44);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 9.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Nhĩ P', -24, -24);
+  ctx.fillText('Nhĩ T', 24, -24);
+  ctx.restore();
+
+  // Tâm thất Phải (xanh đậm) & Tâm thất Trái (đỏ đậm, thành cơ DÀY NHẤT)
+  ctx.save();
+  ctx.scale(vScale, vScale);
+  // Thất P
+  ctx.fillStyle = isVent ? '#2563eb' : '#1e3a8a';
+  ctx.strokeStyle = isVent ? '#fde047' : '#60a5fa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-2, -6);
+  ctx.lineTo(-48, -6);
+  ctx.bezierCurveTo(-50, 28, -24, 52, -2, 58);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Thất T (thành cơ dày nổi bật)
+  ctx.fillStyle = isVent ? '#e11d48' : '#991b1b';
+  ctx.strokeStyle = isVent ? '#fde047' : '#fda4af';
+  ctx.lineWidth = 4.8; // Thành cơ tâm thất trái dày nhất
+  ctx.beginPath();
+  ctx.moveTo(2, -6);
+  ctx.lineTo(50, -6);
+  ctx.bezierCurveTo(52, 32, 22, 56, -2, 58);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Vách ngăn tim ở giữa
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(-1, 56); ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 9.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Thất P', -23, 20);
+  ctx.fillText('Thất T', 24, 20);
+  ctx.font = 'bold 7.5px sans-serif';
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText('(cơ dày)', 24, 32);
+  ctx.restore();
+
+  // VAN NHĨ - THẤT (Đóng khi Thất co, Mở khi Nhĩ co / Dãn chung)
+  ctx.lineWidth = 3;
+  if (isVent) {
+    ctx.strokeStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(-40, -8); ctx.lineTo(-8, -8);
+    ctx.moveTo(8, -8); ctx.lineTo(40, -8);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.moveTo(-40, -8); ctx.lineTo(-27, 4);
+    ctx.moveTo(-8, -8); ctx.lineTo(-21, 4);
+    ctx.moveTo(8, -8); ctx.lineTo(21, 4);
+    ctx.moveTo(40, -8); ctx.lineTo(27, 4);
+    ctx.stroke();
   }
+
+  // VAN ĐỘNG MẠCH (Mở khi Thất co, Đóng khi Dãn chung/Nhĩ co)
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = isVent ? '#4ade80' : '#facc15';
+  if (isVent) {
+    ctx.beginPath();
+    ctx.moveTo(-34, -2); ctx.lineTo(-42, -10);
+    ctx.moveTo(34, -2); ctx.lineTo(42, -10);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-36, -2); ctx.lineTo(-24, -2);
+    ctx.moveTo(24, -2); ctx.lineTo(36, -2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Nhãn chú thích trực quan hai bên cho học sinh nhìn vô là hiểu
+  ctx.font = 'bold 9.5px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillText('ĐM phổi', 110, 108);
+  ctx.fillText('(giàu CO₂)', 106, 120);
+  ctx.fillStyle = '#93c5fd';
+  ctx.fillText('TM chủ', 44, 240);
+  ctx.fillText('(về Nhĩ P)', 40, 252);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fda4af';
+  ctx.fillText('TM phổi', W - 110, 108);
+  ctx.fillText('(giàu O₂)', W - 106, 120);
+  ctx.fillStyle = '#fca5a5';
+  ctx.fillText('ĐM chủ', W - 44, 240);
+  ctx.fillText('(nuôi cơ thể)', W - 36, 252);
+
+  // Nhãn 2 vòng tuần hoàn
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(186,230,253,0.9)';
+  ctx.font = 'bold 9px sans-serif';
+  ctx.fillText('① VÒNG TUẦN HOÀN NHỎ', 14, 62);
+  ctx.fillStyle = 'rgba(254,205,211,0.9)';
+  ctx.fillText('② VÒNG TUẦN HOÀN LỚN', 14, 304);
 
   // Dải sóng điện tâm đồ ECG phát quang xanh ở đáy
-  const ecgTop = 232, ecgH = 54;
-  ctx.fillStyle = '#04120c'; ctx.fillRect(10, ecgTop, W - 20, ecgH);
-  ctx.strokeStyle = 'rgba(34,197,94,0.22)'; ctx.lineWidth = 1;
-  ctx.strokeRect(10, ecgTop, W - 20, ecgH);
-  let ecgVal = 0;
-  if (k8tProgress > 0.05 && k8tProgress < 0.12) ecgVal = -7 * Math.sin(((k8tProgress - 0.05) / 0.07) * Math.PI);
-  else if (k8tProgress >= 0.14 && k8tProgress < 0.17) ecgVal = 5;
-  else if (k8tProgress >= 0.17 && k8tProgress < 0.22) ecgVal = -22;
-  else if (k8tProgress >= 0.22 && k8tProgress < 0.26) ecgVal = 9;
-  else if (k8tProgress >= 0.34 && k8tProgress < 0.45) ecgVal = -8 * Math.sin(((k8tProgress - 0.34) / 0.11) * Math.PI);
-  k8tEcgWave.push(ecgVal);
-  if (k8tEcgWave.length > 90) k8tEcgWave.shift();
+  const ecgTop = 324, ecgH = 56;
+  ctx.fillStyle = '#03120b';
+  ctx.beginPath(); ctx.roundRect(10, ecgTop, W - 20, ecgH, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(34,197,94,0.28)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
 
-  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.2; ctx.shadowColor = '#22c55e'; ctx.shadowBlur = 8;
+  let ecgVal = 0;
+  if (k8tProgress > 0.03 && k8tProgress < 0.11) ecgVal = -6 * Math.sin(((k8tProgress - 0.03) / 0.08) * Math.PI); // Sóng P (Nhĩ co)
+  else if (k8tProgress >= 0.125 && k8tProgress < 0.155) ecgVal = 5;  // Q
+  else if (k8tProgress >= 0.155 && k8tProgress < 0.20) ecgVal = -22; // R (Thất co)
+  else if (k8tProgress >= 0.20 && k8tProgress < 0.24) ecgVal = 8;    // S
+  else if (k8tProgress >= 0.34 && k8tProgress < 0.46) ecgVal = -8 * Math.sin(((k8tProgress - 0.34) / 0.12) * Math.PI); // Sóng T (Thất giãn)
+
+  k8tEcgWave.push(ecgVal);
+  if (k8tEcgWave.length > 105) k8tEcgWave.shift();
+
+  ctx.save();
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = '#22c55e';
+  ctx.shadowBlur = 8;
   ctx.beginPath();
   k8tEcgWave.forEach((v, i) => {
-    const x = 14 + (i / 89) * (W - 28);
-    const y = ecgTop + 34 + v;
+    const x = 16 + (i / (k8tEcgWave.length - 1)) * (W - 32);
+    const y = ecgTop + 37 + v;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
-  ctx.stroke(); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#4ade80'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
-  ctx.fillText(`ECG MONITOR • ${k8tBpm} BPM`, 16, ecgTop + 13);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#4ade80';
+  ctx.font = 'bold 9.5px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`ECG MONITOR • ${k8tBpm} BPM`, 16, ecgTop + 14);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#86efac';
+  ctx.fillText(`Chu kỳ: ${cycleSec.toFixed(2)}s`, W - 16, ecgTop + 14);
 
   k8tAnimId = requestAnimationFrame(k8tLoop);
 };
@@ -19107,7 +19477,8 @@ window.k8stDrawLogisticChart = function(series, K) {
     const maxY = Math.max(K * 1.15, ...series.map(p => p.n), 100);
 
     // Thanh sinh cảnh trực quan phía trên
-    const curN = series[Math.min(reveal - 1, series.length - 1)].N;
+    const curPt = series[Math.min(reveal - 1, series.length - 1)];
+    const curN = Number(curPt?.n ?? curPt?.N ?? 0);
     const icons = Math.max(1, Math.min(18, Math.round((curN / maxY) * 18)));
     ctx.fillStyle = 'rgba(34,197,94,0.14)'; ctx.fillRect(10, 8, W - 20, 28);
     ctx.font = '14px sans-serif'; ctx.textAlign = 'left';
@@ -19131,8 +19502,9 @@ window.k8stDrawLogisticChart = function(series, K) {
     ctx.beginPath();
     const lim = Math.min(reveal, series.length);
     for (let i = 0; i < lim; i++) {
-      const x = padL + (i / (series.length - 1)) * gw;
-      const y = (H - padB) - (series[i].N / maxY) * gh;
+      const x = padL + (series.length > 1 ? i / (series.length - 1) : 0) * gw;
+      const valN = Number(series[i]?.n ?? series[i]?.N ?? 0);
+      const y = (H - padB) - (valN / maxY) * gh;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3; ctx.stroke();
